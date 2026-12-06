@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>BOYNEXTDOOR — 3D STAGE</title>
+<meta name="description" content="BOYNEXTDOOR 콘서트 네 가지 무대 · 3D 인터랙티브 라이브 체험" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23060608'/%3E%3Ctext x='32' y='45' font-family='Arial Black,Arial' font-size='32' font-weight='900' fill='%23ffbd6b' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/renders.css" />
+<link rel="stylesheet" href="css/merch.css?v=6" />
+<link rel="stylesheet" href="css/seatmap.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <div class="screen-grain" aria-hidden="true"></div>
+  <div class="screen-vignette" aria-hidden="true"></div>
+
+  <header class="hud hud-top">
+    <div class="brand">
+      <div class="brand-mark">BOYNEXTDOOR</div>
+      <div class="brand-sub">STAGE COLLECTION <i>/</i> 네 가지 무대</div>
+    </div>
+    <div class="live-cluster">
+      <div class="beat-meter" id="beat-meter" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="live-label"><b><i></i>LIVE</b><span>124 BPM · 4/4</span></div>
+    </div>
+  </header>
+
+  <aside class="hud hud-left">
+    <span class="rail-label">카메라</span>
+    <div class="view-list" id="view-list">
+      <button data-view="wide" class="is-active"><span>전체</span>WIDE</button>
+      <button data-view="front"><span>정면</span>FRONT</button>
+      <button data-view="stage"><span>무대</span>STAGE</button>
+      <button data-view="crowd"><span>관객</span>CROWD</button>
+    </div>
+    <div class="rail-foot">
+      <span class="kbd">드래그</span> 회전
+      <span class="kbd">휠</span> 확대/축소
+      <span class="kbd">오른쪽 클릭</span> 이동
+    </div>
+  </aside>
+
+  <aside class="hud hud-right">
+    <span class="rail-label">컨트롤</span>
+    <div class="toggle-list">
+      <button id="btn-merch" class="toggle" type="button"><span class="led"></span>굿즈<i>MERCH</i></button>
+      <button id="btn-seatmap" class="toggle" type="button"><span class="led"></span>좌석 배치<i>SEATMAP</i></button>
+      <a class="toggle" href="community.html"><span class="led"></span>팬 커뮤니티<i>COMMUNITY</i></a>
+      <button id="btn-renders" class="toggle" type="button"><span class="led"></span>무대 렌더<i>RENDERS</i></button>
+      <button id="btn-home" class="toggle" type="button"><span class="led"></span>홈으로<i>HOME</i></button>
+      <button id="btn-orbit" class="toggle"><span class="led"></span>자동 회전<i>ORBIT</i></button>
+      <button id="btn-audio" class="toggle"><span class="led"></span>음향 끄기<i>SOUND</i></button>
+      <button id="btn-reset" class="toggle"><span class="led"></span>시점 초기화<i>RESET</i></button>
+    </div>
+    <div class="palette-readout">
+      <span class="rail-label">팔레트</span>
+      <div class="swatches"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </aside>
+
+  <div class="theme-card" id="theme-card" aria-live="polite">
+    <span class="tc-index" id="tc-index">01</span>
+    <span class="tc-name" id="tc-name">GOLDEN</span>
+    <span class="tc-zh" id="tc-zh">골든</span>
+    <span class="tc-tag" id="tc-tag">GRAND OPENING</span>
+  </div>
+
+  <footer class="hud hud-bottom">
+    <div class="dock">
+      <div class="dock-head">
+        <span class="dock-title">무대 선택</span>
+        <span class="dock-hint">1 — 4 전환 · 실시간 조명 리듬</span>
+      </div>
+      <div class="theme-dock" id="theme-dock"><!-- built by js --></div>
+    </div>
+    <div class="dock-meta">
+      <span>BOYNEXTDOOR WORLD TOUR</span>
+      <span class="sep"></span>
+      <span>인터랙티브 3D 무대</span>
+      <span class="sep"></span>
+      <span class="coord" id="coord-readout">CAM —</span>
+    </div>
+  </footer>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <!-- 四色무대 렌더（与 3D 무대共用 BGM 和节拍） -->
+  <section class="renders" id="renders-view" aria-hidden="true">
+    <div class="renders-media">
+      <div class="renders-blur" id="renders-blur"></div>
+      <img class="render-layer" id="render-a" alt="" />
+      <img class="render-layer" id="render-b" alt="" />
+      <div class="renders-grade"></div>
+      <canvas class="renders-fx" id="renders-fx"></canvas>
+      <div class="renders-grain"></div>
+      <div class="renders-frame"></div>
+    </div>
+
+    <header class="renders-head">
+      <div class="renders-brand">
+        <span class="rb-kicker">STAGE RENDERS</span>
+        <span class="rb-sub">네 가지 무대 · LIGHT STUDY</span>
+      </div>
+      <div class="renders-actions">
+        <button class="r-btn" id="r-seatmap" type="button">좌석 배치 SEAT MAP</button>
+        <button class="r-btn" id="r-merch" type="button">굿즈 MERCH</button>
+        <button class="r-btn" id="r-bgm" type="button"><span class="r-dot"></span><span id="r-bgm-label">BGM 켜기</span></button>
+        <button class="r-btn" id="r-fx" type="button">조명 · 리듬</button>
+        <button class="r-btn" id="r-auto" type="button">자동 순회</button>
+        <button class="r-btn icon" id="r-full" type="button" title="전체 화면" aria-label="전체 화면">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button class="r-btn back" id="r-close" type="button">← 3D 무대로</button>
+      </div>
+    </header>
+
+    <div class="renders-tip" id="renders-tip"><i></i>BGM을 켜면 조명이 비트에 맞춰 움직입니다</div>
+
+    <footer class="renders-bottom">
+      <div class="renders-meta">
+        <span class="rm-index" id="r-index">01 / 04</span>
+        <h2 class="rm-name" id="r-name">GOLDEN</h2>
+        <span class="rm-zh" id="r-zh">골든</span>
+        <span class="rm-tag" id="r-tag">GRAND OPENING · 서장</span>
+        <div class="rm-meter">
+          <span>124 BPM</span>
+          <div class="rm-dots" id="r-dots"><i></i><i></i><i></i><i></i></div>
+          <span class="rm-live"><i></i>LIGHT FX</span>
+        </div>
+        <div class="rm-vol">
+          <label for="r-vol">BGM VOL</label>
+          <input id="r-vol" type="range" min="0" max="100" step="1" value="60" aria-label="BGM 음량" />
+          <span id="r-vol-val">60</span>
+        </div>
+      </div>
+
+      <div class="renders-dock" id="renders-dock">
+        <button class="r-card is-active" type="button" data-index="0" data-theme="gold">
+          <span class="rc-thumb"><img src="assets/renders/gold.jpg" alt="GOLDEN 골든 무대 렌더" /></span>
+          <span class="rc-copy"><b>GOLDEN</b><i>골든 · GRAND OPENING</i></span>
+        </button>
+        <button class="r-card" type="button" data-index="1" data-theme="white">
+          <span class="rc-thumb"><img src="assets/renders/white.jpg" alt="SILVER 실버 무대 렌더" /></span>
+          <span class="rc-copy"><b>SILVER</b><i>실버 · SPOTLIGHT</i></span>
+        </button>
+        <button class="r-card" type="button" data-index="2" data-theme="blue">
+          <span class="rc-thumb"><img src="assets/renders/blue.jpg" alt="AZURE 애저 무대 렌더" /></span>
+          <span class="rc-copy"><b>AZURE</b><i>애저 · WAVE</i></span>
+        </button>
+        <button class="r-card" type="button" data-index="3" data-theme="red">
+          <span class="rc-thumb"><img src="assets/renders/red.jpg" alt="INFERNO 인페르노 무대 렌더" /></span>
+          <span class="rc-copy"><b>INFERNO</b><i>인페르노 · FIRE</i></span>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+<!-- 굿즈：BBNEXDO 毛绒盲盒 VOL.1 -->
+<section class="merch" id="merch-view" aria-hidden="true">
+  <header class="merch-head">
+    <button class="m-brand" data-nav="landing" type="button">
+      <img src="assets/merch/logo.png" alt="BBNEXDO" />
+      <span>MERCH</span>
+    </button>
+    <nav class="m-nav">
+      <button data-nav="landing" class="is-active" type="button">컬렉션</button>
+      <button data-nav="list" type="button">상품</button>
+      <button data-nav="poster" type="button">시리즈 포스터</button>
+    </nav>
+    <div class="m-actions">
+      <button class="m-bgm" id="m-bgm" type="button"><span class="m-dot"></span><span id="m-bgm-label">BGM 켜기</span></button>
+      <button class="m-cart-btn" id="m-cart-btn" type="button">쇼핑백 <b id="m-cart-count">0</b></button>
+      <button class="m-back" id="m-close" type="button">← 무대로</button>
+    </div>
+  </header>
+
+  <div class="merch-scroll" id="merch-scroll">
+    <section class="m-view is-active" id="m-landing">
+      <div class="m-container">
+        <div class="m-hero">
+          <div class="m-hero-copy">
+            <span class="m-kicker">BBNEXDO · MERCH VOL.1</span>
+            <h1>HELLO<br />NEIGHBOR</h1>
+            <span class="m-cn">봉제 인형 키링 블라인드 박스 · 여섯 명의 이웃</span>
+            <p class="m-lead">옆집에 사는 여섯 명의 이상한 친구들이 무작위로 문을 두드립니다. 상자를 열기 전에는 누구를 만나게 될지 아무도 모릅니다.</p>
+            <div class="m-price"><b>30,000</b><span>KRW / 1박스</span></div>
+            <div class="m-cta">
+              <button class="m-primary" data-nav="detail" type="button">상품 보기</button>
+              <button class="m-ghost" id="m-hero-draw" type="button">블라인드 박스 뽑기</button>
+            </div>
+            <div class="m-facts"><span><b>6</b>종 이웃</span><span><b>12</b> cm</span><span><b>1 OF 6</b> 랜덤</span></div>
+            <div class="m-bgm-tip" id="m-bgm-tip">오른쪽 위 BGM 켜기를 누르면 무대 음악이 이어집니다</div>
+          </div>
+          <figure class="m-hero-img">
+            <img src="assets/merch/product.jpg?v=7" alt="BBNEXDO HELLO NEIGHBOR 봉제 인형 블라인드 박스" />
+            <figcaption><span>BLIND BOX</span>1 BOX = 1 OF 6</figcaption>
+          </figure>
+        </div>
+
+        <div class="m-lineup-head"><span>ALL MEMBERS</span><h2>여섯 명의 이웃</h2><p>1박스 랜덤 · 히든 없음, 여섯 가지 성격만</p></div>
+        <div class="m-lineup" id="m-lineup"></div>
+
+        <div class="m-family">
+          <img src="assets/merch/family.jpg" alt="BBNEXDO 여섯 이웃 패밀리" />
+          <div>
+            <span>HELLO, NEIGHBOR!</span>
+            <p>BBNEXDO의 여섯 이웃이 이번에는 AI 봉제 인형으로 블라인드 박스에 함께 살게 되었습니다. 키링은 약 12cm로 가방에 달기 딱 좋습니다.</p>
+            <button class="m-ghost" data-nav="list" type="button">상점 입장 →</button>
+          </div>
+        </div>
+
+        <a class="m-nextdoor" href="nextdoor.html">
+          <img src="assets/nextdoor/official-md.jpg" alt="NEXT DOOR : THE STORY CONTINUES OFFICIAL MD" />
+          <span>
+            <em>OFFICIAL MD · 4 ITEMS</em>
+            <strong>NEXT DOOR :<br />THE STORY CONTINUES</strong>
+            <i>문패 키링 · 수납 파우치 · 텀블러 · 트래블 세트</i>
+            <b>NEXT DOOR MD 상점 입장 →</b>
+          </span>
+        </a>
+
+        <footer class="m-foot">
+          <span>BBNEXDO PRESENTS · HELLO NEIGHBOR</span>
+          <span>AI 플러시 콘셉트 · 팬 콘셉트 굿즈 · 비공식 상품 페이지</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="m-view" id="m-list">
+      <div class="m-container">
+        <div class="m-section-head">
+          <span>SHOP / 01</span>
+          <h2>상품 목록</h2>
+          <p>전체 1개 상품 · 봉제 인형 키링 블라인드 박스</p>
+        </div>
+        <button class="m-product-card" data-nav="detail" type="button">
+          <img src="assets/merch/product.jpg?v=7" alt="BBNEXDO HELLO NEIGHBOR 봉제 인형 블라인드 박스" />
+          <span class="m-pc-copy">
+            <em class="m-tag">BLIND BOX</em>
+            <strong>BBNEXDO HELLO NEIGHBOR 봉제 인형 키링 블라인드 박스</strong>
+            <span>여섯 이웃 중 랜덤 1종 · 1박스 6개 · 약 12cm</span>
+            <span class="m-pc-price"><b>30,000</b> KRW / 1박스</span>
+          </span>
+          <span class="m-pc-cta">상세 보기 →</span>
+        </button>
+        <p class="m-list-note">* 블라인드 박스 상품은 무작위로 발송되며, 개봉 전에는 어떤 디자인인지 알 수 없습니다. 1박스 6개입은 180,000 KRW입니다.</p>
+      </div>
+    </section>
+
+    <section class="m-view" id="m-detail">
+      <div class="m-container">
+        <button class="m-back-link" data-nav="list" type="button">← 상품 목록으로</button>
+        <div class="m-detail">
+          <div class="m-gallery">
+            <div class="m-main-img"><img id="m-main-img" src="assets/merch/product.jpg?v=7" alt="BBNEXDO HELLO NEIGHBOR 블라인드 박스" /></div>
+            <div class="m-thumbs" id="m-thumbs">
+              <button class="is-active" type="button" data-src="assets/merch/product.jpg?v=7"><img src="assets/merch/product.jpg?v=7" alt="" /></button>
+              <button type="button" data-src="assets/merch/box.png"><img src="assets/merch/box.png" alt="" /></button>
+              <button type="button" data-src="assets/merch/family.jpg"><img src="assets/merch/family.jpg" alt="" /></button>
+              <button type="button" data-src="assets/merch/group.jpg"><img src="assets/merch/group.jpg" alt="" /></button>
+              <button type="button" data-src="assets/merch/info.jpg?v=7"><img src="assets/merch/info.jpg?v=7" alt="" /></button>
+              <button type="button" data-src="assets/merch/chars/white.jpg"><img src="assets/merch/chars/white.jpg" alt="" /></button>
+              <button type="button" data-src="assets/merch/chars/black.jpg"><img src="assets/merch/chars/black.jpg" alt="" /></button>
+            </div>
+          </div>
+
+          <div class="m-info">
+            <span class="m-kicker">BBNEXDO · MERCH VOL.1</span>
+            <h2>HELLO NEIGHBOR<br /><small>봉제 인형 키링 블라인드 박스</small></h2>
+            <div class="m-price"><b>30,000</b><span>KRW / 1박스</span></div>
+
+            <div class="m-mode" id="m-mode">
+              <button class="is-active" type="button" data-mode="single">1박스 <b>30,000</b></button>
+              <button type="button" data-mode="case">6개입 박스 <b>180,000</b></button>
+            </div>
+            <div class="m-qty">
+              <button type="button" data-q="-1">−</button><span id="m-qty">1</span><button type="button" data-q="1">+</button>
+              <em>한정 재고 · 1인 6박스 구매 제한</em>
+            </div>
+            <div class="m-buy">
+              <button class="m-primary" id="m-add" type="button">쇼핑백에 담기</button>
+              <button class="m-ghost" id="m-draw" type="button">블라인드 박스 뽑기</button>
+            </div>
+            <div class="m-notice">블라인드 박스 상품은 무작위로 발송됩니다. 여섯 가지 기본 캐릭터, 히든 없음. 1박스 30,000 KRW, 6개입 180,000 KRW.</div>
+
+            <dl class="m-specs">
+              <div><dt>제품 사이즈</dt><dd>약 12cm (고리 제외)</dd></div>
+              <div><dt>주요 소재</dt><dd>폴리에스터 / PVC / ABS</dd></div>
+              <div><dt>충전재</dt><dd>PP 솜</dd></div>
+              <div><dt>사용 연령</dt><dd>만 15세 이상</dd></div>
+              <div><dt>포장 방식</dt><dd>개별 밀봉 포장 · 1박스 6개</dd></div>
+              <div><dt>구성</dt><dd>6종 기본 · 1박스 랜덤 1종</dd></div>
+            </dl>
+
+            <button class="m-poster-link" data-nav="poster" type="button">시리즈 세로 포스터 보기 →</button>
+          </div>
+        </div>
+
+        <div class="m-lineup-head"><span>LINEUP</span><h2>여섯 명의 이웃</h2><p>1박스 6개 · 랜덤 · 각 30,000 KRW</p></div>
+        <div class="m-lineup" id="m-lineup2"></div>
+
+        <div class="m-detail-gallery">
+          <figure><img src="assets/merch/family.jpg" alt="여섯 이웃 AI 봉제 인형 패밀리" /><figcaption>AI PLUSH / 여섯 명의 이웃</figcaption></figure>
+          <figure><img src="assets/merch/box.png" alt="블라인드 박스 패키지" /><figcaption>BLIND BOX / 블라인드 박스</figcaption></figure>
+          <figure><img src="assets/merch/info.jpg?v=7" alt="제품 정보" /><figcaption>INFORMATION / 제품 정보</figcaption></figure>
+          <figure><img src="assets/merch/group.jpg" alt="BBNEXDO 원화" /><figcaption>BBNEXDO / ORIGINAL ART</figcaption></figure>
+        </div>
+
+        <footer class="m-foot">
+          <span>BBNEXDO PRESENTS · HELLO NEIGHBOR</span>
+          <span>AI 플러시 콘셉트 · 팬 콘셉트 굿즈 · 비공식 상품 페이지</span>
+        </footer>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="m-modal m-poster-modal" id="m-poster-modal" aria-hidden="true">
+    <button class="m-modal-x" id="m-poster-close" type="button" aria-label="닫기">×</button>
+    <div class="m-poster-wrap"><img id="m-poster-img" src="assets/merch/series-poster.jpg?v=6" alt="BBNEXDO 시리즈 세로 포스터" /></div>
+  </div>
+
+  <div class="m-modal m-draw-modal" id="m-draw-modal" aria-hidden="true">
+    <button class="m-modal-x" id="m-draw-close" type="button" aria-label="닫기">×</button>
+    <div class="m-draw">
+      <span class="m-kicker">BLIND BOX · 1 OF 6</span>
+      <h3>한 박스 열기</h3>
+      <div class="m-draw-stage" id="m-draw-stage">
+        <img class="m-box-img" id="m-box-img" src="assets/merch/box.png" alt="블라인드 박스 패키지" />
+        <div class="m-reveal" id="m-reveal">
+          <img id="m-reveal-img" alt="BBNEXDO 봉제 인형" />
+        </div>
+      </div>
+      <p class="m-draw-tip" id="m-draw-tip">모든 박스는 알 수 없는 만남입니다.</p>
+      <div class="m-draw-actions">
+        <button class="m-primary" id="m-open-box" type="button">블라인드 박스 열기</button>
+        <button class="m-ghost" id="m-add-draw" type="button" disabled>쇼핑백에 담기</button>
+        <button class="m-ghost" id="m-close-draw" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="m-scrim" id="m-scrim"></div>
+  <aside class="m-cart" id="m-cart" aria-hidden="true">
+    <header><b>쇼핑백</b><button id="m-cart-close" type="button" aria-label="닫기">×</button></header>
+    <div class="m-cart-list" id="m-cart-list"></div>
+    <footer>
+      <div><span>합계</span><b id="m-cart-total">0 KRW</b></div>
+      <button class="m-primary" id="m-checkout" type="button">결제</button>
+      <p>팬 콘셉트 스토어 · 데모용, 결제 미연동</p>
+    </footer>
+  </aside>
+
+  <div class="m-toast" id="m-toast"></div>
+</section>
+
+
+  <section class="seatmap" id="seatmap-view" aria-hidden="true">
+    <header class="sm-head">
+      <div class="sm-brand"><img src="assets/merch/logo-trans.png" alt="BBNEXDO" /><span>SEAT MAP</span><em>좌석 배치</em></div>
+      <div class="sm-venue"><b>2029.01.09 (TUE) 6PM</b> · NTSU ARENA (LINKOU ARENA) · TAIPEI</div>
+      <div class="sm-actions">
+        <button id="sm-zoom" class="sm-zoom" type="button"><span id="sm-zoom-label">放大</span></button>
+        <a href="assets/seatmap/seatmap-taipei.jpg?v=9" target="_blank" rel="noopener">원본 보기 ↗</a>
+        <button id="sm-close" type="button">← 무대로</button>
+      </div>
+    </header>
+    <div class="sm-scroll" id="sm-scroll">
+      <figure class="sm-poster"><img id="sm-img" src="assets/seatmap/seatmap-taipei.jpg?v=9" alt="BBNEXDO KNOCK KNOCK VOL.2 좌석 배치도" /></figure>
+    </div>
+    <footer class="sm-foot">
+      <span><b>KNOCK KNOCK VOL.2</b> · SEAT MAP / 좌석 배치</span>
+      <span>콘셉트 좌석 배치도 · 비공식 티켓 맵 · 무대 형태: 와이드 메인 + T 스테이지 + 원형 런웨이 + B 스테이지</span>
+    </footer>
+  </section>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <div class="loader-mark">BOYNEXTDOOR</div>
+      <div class="loader-sub">STAGE COLLECTION <i>/</i> 네 가지 무대</div>
+      <div class="loader-bar"><b id="loader-fill"></b></div>
+      <div class="loader-line"><span id="loader-text">무대를 만드는 중 / BUILDING STAGE</span><span id="loader-pct">0%</span></div>
+      <div class="boot-hint" id="boot-hint"></div>
+      <div class="loader-ver">STAGE COLLECTION v1.1 · 2026.11</div>
+    </div>
+  </div>
+
+  <noscript><div class="nojs">무대에 입장하려면 JavaScript를 활성화하세요.</div></noscript>
+</div>
+
+<script>
+  /* 启动自检：文件协议 / WebGL2 / 模块加载失败时给出可读提示，而不是一直卡住 */
+  (function () {
+    var hint = document.getElementById('boot-hint');
+    var text = document.getElementById('loader-text');
+    var pct = document.getElementById('loader-pct');
+    function show(html) {
+      if (!hint) return;
+      hint.innerHTML = html;
+      hint.classList.add('is-shown');
+    }
+    window.__bootHint = show;
+    window.addEventListener('error', function (e) {
+      if (e && e.message) show('스크립트 오류: ' + e.message);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      show('실행 오류: ' + (r && r.message ? r.message : String(r)));
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      if (location.protocol === 'file:') {
+        if (text) text.textContent = 'file://로는 3D 무대를 열 수 없습니다';
+        show(
+          '브라우저가 file://에서 3D 모듈 로드를 차단합니다.<br>' +
+          '프로젝트의 <b>START-STAGE.bat</b>를 더블클릭하거나, 해당 폴더에서 <code>node serve.mjs</code>를 실행한 뒤' +
+          '<code>http://127.0.0.1:8133</code>에 다시 접속하세요.'
+        );
+        return;
+      }
+      try {
+        var c = document.createElement('canvas');
+        if (!c.getContext('webgl2')) {
+          show('브라우저에서 WebGL2가 활성화되지 않았습니다. 최신 Chrome / Edge를 사용하고 설정에서 하드웨어 가속을 켜세요.');
+        }
+      } catch (err) {}
+      try {
+        if (window.HTMLScriptElement && HTMLScriptElement.supports && !HTMLScriptElement.supports('importmap')) {
+          show('현재 브라우저는 import maps를 지원하지 않습니다. 최신 Chrome / Edge / Safari로 업데이트하세요.');
+        }
+      } catch (err) {}
+      setTimeout(function () {
+        if (!window.__BNB) {
+          show(
+            '무대를 아직 컴파일하는 중입니다 (' + (pct ? pct.textContent : '…') + '). 20초 이상 반응이 없으면: ' +
+            '<b>Ctrl+F5</b>로 강제 새로고침하거나 <code>' + location.origin +
+            location.pathname + '?low=1</code>로 저사양 모드를 사용하거나, <b>F12</b>로 Console 오류를 알려 주세요.'
+          );
+        }
+      }, 15000);
+    });
+  })();
+</script>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/renders.js"></script>
+<script type="module" src="js/merch.js?v=6"></script>
+<script type="module" src="js/seatmap.js"></script>
+</body>
+</html>

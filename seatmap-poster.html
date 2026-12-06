@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>BBNEXDO · SEAT MAP</title>
+<style>
+  @font-face { font-family: 'Bungee'; src: url('./assets/fonts/Bungee-400.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Anton'; src: url('./assets/fonts/anton.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Archivo'; src: url('./assets/fonts/Archivo-400.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Space Grotesk'; src: url('./assets/fonts/spacegrotesk-400.woff2') format('woff2'); font-display: swap; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1600px; height: 2300px; overflow: hidden; }
+  body {
+    background: radial-gradient(1000px 700px at 50% 0%, rgba(84, 130, 170, 0.18), transparent 60%),
+      radial-gradient(1200px 900px at 50% 100%, rgba(40, 60, 86, 0.35), transparent 70%), #05070b;
+    color: #e9eef5;
+    font-family: 'Space Grotesk', 'Microsoft YaHei', sans-serif;
+  }
+  .poster { position: relative; width: 1600px; height: 2300px; padding: 0; overflow: hidden; }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: screen; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); }
+
+  /* header */
+  .head { position: relative; height: 340px; padding: 30px 50px 0; }
+  .knock { position: absolute; left: 46px; top: 22px; font-family: 'Bungee', 'Arial Black', sans-serif; font-size: 88px; line-height: .82; letter-spacing: -.015em; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 0%, #d9dee6 22%, #737a86 45%, #f3f5f8 55%, #8a919c 74%, #f4f6f9 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 2px #0a0c10; filter: drop-shadow(0 4px 0 #05070a) drop-shadow(0 0 22px rgba(170, 205, 235, .25));
+  }
+  .knock span { display: block; }
+  .vol { position: absolute; left: 610px; top: 82px; padding: 8px 18px 10px; font-family: 'Bungee', sans-serif; font-size: 26px; letter-spacing: .06em; color: #10141a;
+    background: linear-gradient(180deg, #fafbfc, #b9c1cc 55%, #f3f5f8); border: 2px solid #0a0c10; border-radius: 8px; box-shadow: 0 5px 0 #05070a; transform: skewX(-8deg);
+  }
+  .brand { position: absolute; left: 48px; top: 196px; font-family: 'Bungee', sans-serif; font-size: 40px; letter-spacing: .03em; color: transparent; -webkit-text-stroke: 1.8px #dfe7ef; }
+  .badge { position: absolute; left: 640px; top: 186px; padding: 7px 16px; border: 2px solid #cfd9e4; border-radius: 4px; color: #e9eef5; font-family: 'Bungee', sans-serif; font-size: 18px; letter-spacing: .08em; transform: skewX(-8deg); }
+  .badge.dark { left: 852px; border-color: #4d6a85; color: #9fc4df; }
+  .meta { position: absolute; left: 50px; top: 258px; font-family: 'Archivo', 'Microsoft YaHei', sans-serif; font-size: 18px; letter-spacing: .08em; color: #aab6c4; line-height: 1.6; }
+  .meta b { color: #eef3f8; font-weight: 500; letter-spacing: .06em; }
+  .meta .dot { display: inline-block; width: 5px; height: 5px; margin: 0 10px 2px; border-radius: 50%; background: #5f89a6; }
+  .head-right { position: absolute; right: 50px; top: 46px; text-align: right; font-family: 'Archivo', sans-serif; font-size: 13px; letter-spacing: .2em; color: #7e93a6; line-height: 2; }
+  .head-right b { display: block; font-family: 'Bungee', sans-serif; font-size: 16px; font-weight: 400; color: #d9a96a; letter-spacing: .05em; }
+
+  /* map panel */
+  .panel { position: absolute; left: 40px; right: 40px; top: 360px; height: 1560px; border: 1px solid #243546; border-radius: 18px; background: #080d13; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04); }
+  .panel-head { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; border-bottom: 1px solid #1b2c3c; background: linear-gradient(180deg, #0c141d, #080d13); }
+  .panel-head .l { font-family: 'Bungee', sans-serif; font-size: 18px; letter-spacing: .04em; color: #eef3f8; }
+  .panel-head .l span { margin-left: 12px; font-family: 'Space Grotesk', 'Microsoft YaHei', sans-serif; font-size: 11px; letter-spacing: .18em; color: #7d94a7; }
+  .panel-head .r { font-family: 'Archivo', 'Microsoft YaHei', sans-serif; font-size: 11px; letter-spacing: .14em; color: #93a7b8; }
+  svg { display: block; width: 1520px; height: 1500px; margin: 0; }
+
+  /* legend */
+  .legend { position: absolute; left: 50px; right: 50px; top: 1944px; }
+  .legend-title { display: flex; align-items: baseline; gap: 14px; font-family: 'Bungee', sans-serif; font-size: 15px; letter-spacing: .04em; color: #e7edf4; }
+  .legend-title span { font-family: 'Space Grotesk', 'Microsoft YaHei', sans-serif; font-size: 10px; letter-spacing: .16em; color: #7f94a6; }
+  .legend-items { display: flex; gap: 10px; margin-top: 13px; }
+  .legend-item { flex: 1; padding: 10px 12px 11px; border: 1px solid #1f3143; border-radius: 10px; background: #0a1119; }
+  .legend-top { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); }
+  .price { font-family: 'Bungee', sans-serif; font-size: 13px; letter-spacing: .02em; color: #e8eef4; }
+  .legend-sub { margin-top: 5px; font-size: 8px; letter-spacing: .08em; color: #8fa3b5; }
+
+  /* footer */
+  .foot { position: absolute; left: 50px; right: 50px; top: 2110px; padding-top: 18px; border-top: 1px solid #1b2b3a; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .foot .brandmark { display: flex; align-items: center; gap: 14px; }
+  .foot img { height: 30px; display: block; }
+  .foot .txt { font-family: 'Archivo', 'Microsoft YaHei', sans-serif; font-size: 9px; letter-spacing: .14em; color: #73889b; line-height: 1.8; }
+  .foot .txt b { color: #c7d3df; font-weight: 500; }
+  .foot .right { text-align: right; font-family: 'Archivo', 'Microsoft YaHei', sans-serif; font-size: 9px; letter-spacing: .14em; color: #73889b; line-height: 1.9; }
+  .foot .right b { font-family: 'Bungee', sans-serif; font-weight: 400; color: #d9a96a; font-size: 11px; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="head">
+    <div class="knock"><span>KNOCK</span><span>KNOCK</span></div>
+    <div class="vol">VOL.2</div>
+    <div class="brand">BOYNEXTDOOR</div>
+    <div class="badge">IN TAIPEI</div>
+    <div class="badge dark">SEAT MAP</div>
+    <div class="meta"><b>2029.01.09 (TUE) 6PM</b><span class="dot"></span><b>NTSU ARENA (LINKOU ARENA)</b><br />TAIPEI · 2029 WORLD TOUR</div>
+    <div class="head-right"><b>BBNEXDO</b>OFFICIAL FAN CONCEPT<br />SEAT DISTRIBUTION</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="l">SEAT MAP<span>좌석 배치 · T-STAGE / B-STAGE</span></div>
+      <div class="r">NTSU ARENA · LINKOU · TAIPEI</div>
+    </div>
+    <svg id="sm-map" viewBox="0 0 1600 1500" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="legend">
+    <div class="legend-title">TICKET PRICE <span>요금 및 지역</span></div>
+    <div class="legend-items">
+      <div class="legend-item"><div class="legend-top"><span class="swatch" style="background:#78aede"></span><span class="price">NT$2,880</span></div><div class="legend-sub">FLOOR F1–F10</div></div>
+      <div class="legend-item"><div class="legend-top"><span class="swatch" style="background:#8e7cc3"></span><span class="price">NT$2,280</span></div><div class="legend-sub">LOWER 101–104 / 109–112</div></div>
+      <div class="legend-item"><div class="legend-top"><span class="swatch" style="background:#56c1d6"></span><span class="price">NT$1,880</span></div><div class="legend-sub">LOWER 105–108</div></div>
+      <div class="legend-item"><div class="legend-top"><span class="swatch" style="background:#a4c2f4"></span><span class="price">NT$1,280</span></div><div class="legend-sub">UPPER 201–206</div></div>
+      <div class="legend-item"><div class="legend-top"><span class="swatch" style="background:#b7b7b7"></span><span class="price">NT$880</span></div><div class="legend-sub">UPPER 207–212</div></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="brandmark">
+      <img src="assets/merch/logo-trans.png" alt="BBNEXDO" />
+      <div class="txt"><b>BBNEXDO / BOYNEXTDOOR</b><br />2029 WORLD TOUR · TAIPEI</div>
+    </div>
+    <div class="right"><b>SEAT MAP</b><br />Fan concept seating plan · Not an official ticket map<br />Stage shape: wide main stage + T-stage + full circular ring + B-stage</div>
+  </div>
+  <div class="grain"></div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('sm-map');
+const C = { stand: '#2f8f9e', floor: '#78aede', lowA: '#8e7cc3', lowB: '#56c1d6', upA: '#a4c2f4', upB: '#b7b7b7' };
+function E(tag, attrs, parent = svg) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+function R(x, y, w, h, fill, extra = {}) { return E('rect', { x, y, width: w, height: h, fill, ...extra }); }
+function P(d, fill, extra = {}) { return E('path', { d, fill, ...extra }); }
+function T(x, y, s, size, fill = '#eaf0f6', extra = {}) { const e = E('text', { x, y, 'font-family': 'Space Grotesk, Microsoft YaHei, sans-serif', 'font-size': size, 'font-weight': 600, fill, 'text-anchor': 'middle', ...extra }); e.textContent = s; return e; }
+
+const defs = E('defs', {});
+const grad = E('linearGradient', { id: 'stageGrad', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+[['0%', '#3b8fae'], ['55%', '#1e526c'], ['100%', '#12303f']].forEach(([o, c]) => E('stop', { offset: o, 'stop-color': c }, grad));
+const glow = E('filter', { id: 'glow', x: '-40%', y: '-40%', width: '180%', height: '180%' }, defs);
+E('feGaussianBlur', { stdDeviation: 8, result: 'b' }, glow);
+const merge = E('feMerge', {}, glow); E('feMergeNode', { in: 'b' }, merge); E('feMergeNode', { in: 'SourceGraphic' }, merge);
+const dots = E('pattern', { id: 'dots', width: 16, height: 16, patternUnits: 'userSpaceOnUse' }, defs);
+E('circle', { cx: 3, cy: 3, r: 1.1, fill: '#ffffff', opacity: .2 }, dots);
+const rows = E('pattern', { id: 'rows', width: 12, height: 9, patternUnits: 'userSpaceOnUse' }, defs);
+E('line', { x1: 0, y1: 0, x2: 12, y2: 0, stroke: '#ffffff', 'stroke-width': .9, opacity: .4 }, rows);
+const crowd = E('pattern', { id: 'crowd', width: 18, height: 18, patternUnits: 'userSpaceOnUse' }, defs);
+E('circle', { cx: 4, cy: 4, r: 1.4, fill: '#ffffff', opacity: .25 }, crowd);
+E('circle', { cx: 12, cy: 11, r: 1.1, fill: '#ffffff', opacity: .18 }, crowd);
+
+for (let x = 40; x < 1600; x += 80) E('line', { x1: x, y1: 0, x2: x, y2: 1500, stroke: '#0f1a24', 'stroke-width': 1 });
+for (let y = 40; y < 1500; y += 80) E('line', { x1: 0, y1: y, x2: 1600, y2: y, stroke: '#0f1a24', 'stroke-width': 1 });
+E('ellipse', { cx: 800, cy: 720, rx: 760, ry: 730, fill: 'none', stroke: '#122330', 'stroke-width': 1 });
+
+/* upper U */
+const upperPath = 'M 0 240 L 0 1480 L 1600 1480 L 1600 240 L 1520 240 L 1520 1360 L 80 1360 L 80 240 Z';
+P(upperPath, '#0d1722', { stroke: '#1a2a38', 'stroke-width': 1.5 });
+[240, 520, 800, 1080].forEach((y, i) => {
+  R(0, y, 80, 280, C.upA); R(0, y, 80, 280, 'url(#dots)', { opacity: .3 });
+  T(40, y + 150, `${201 + i}`, 16, '#10151c', { transform: `rotate(-90 40 ${y + 150})` });
+});
+[80, 440, 800, 1160].forEach((x, i) => {
+  R(x, 1360, 360, 120, i < 2 ? C.upA : C.upB); R(x, 1360, 360, 120, 'url(#dots)', { opacity: .3 });
+  T(x + 180, 1428, `${205 + i}`, 16, '#10151c');
+});
+[240, 520, 800, 1080].forEach((y, i) => {
+  R(1520, y, 80, 280, C.upB); R(1520, y, 80, 280, 'url(#dots)', { opacity: .3 });
+  T(1560, y + 150, `${209 + i}`, 16, '#10151c', { transform: `rotate(90 1560 ${y + 150})` });
+});
+
+/* lower U */
+const lowerPath = 'M 80 240 L 80 1340 L 1520 1340 L 1520 240 L 1380 240 L 1380 1200 L 220 1200 L 220 240 Z';
+P(lowerPath, '#0e1822', { stroke: '#223342', 'stroke-width': 1.5 });
+[240, 480, 720, 960].forEach((y, i) => {
+  R(80, y, 140, 240, C.lowA); R(80, y, 140, 240, 'url(#dots)', { opacity: .28 });
+  T(150, y + 125, `${101 + i}`, 16, '#f3f7fb', { transform: `rotate(-90 150 ${y + 125})` });
+});
+[220, 510, 800, 1090].forEach((x, i) => {
+  R(x, 1200, 290, 140, C.lowB); R(x, 1200, 290, 140, 'url(#dots)', { opacity: .28 });
+  T(x + 145, 1280, `${105 + i}`, 16, '#10151c');
+});
+[240, 480, 720, 960].forEach((y, i) => {
+  R(1380, y, 140, 240, C.lowA); R(1380, y, 140, 240, 'url(#dots)', { opacity: .28 });
+  T(1450, y + 125, `${109 + i}`, 16, '#f3f7fb', { transform: `rotate(90 1450 ${y + 125})` });
+});
+
+/* floor sections around the smaller stage */
+const floors = [
+  [240, 260, 300, 260, 'F1'], [240, 540, 300, 220, 'F2'], [240, 780, 300, 180, 'F3'],
+  [1060, 260, 300, 260, 'F4'], [1060, 540, 300, 220, 'F5'], [1060, 780, 300, 180, 'F6'],
+  [380, 1000, 320, 80, 'F7'], [900, 1000, 320, 80, 'F8'],
+  [240, 1100, 460, 80, 'F9'], [900, 1100, 460, 80, 'F10'],
+];
+floors.forEach(([x, y, w, h, l]) => {
+  R(x, y, w, h, C.floor, { rx: 5, stroke: '#b6d7ef', 'stroke-width': 1 });
+  R(x, y, w, h, 'url(#rows)', { opacity: .85 });
+  T(x + w / 2, y + h / 2 + 5, l, 13, '#0e2233');
+});
+
+/* central stage floor / ring runway — no audience */
+const stageFloor = 'M 560 200 L 1040 200 L 1080 500 L 1040 700 L 900 800 L 800 850 L 700 800 L 560 700 L 520 500 Z';
+P(stageFloor, '#0b1b26', { stroke: '#3f6f83', 'stroke-width': 1 });
+E('circle', { cx: 800, cy: 520, r: 292, fill: 'none', stroke: '#d9a96a', 'stroke-width': 1.2, opacity: .35 });
+E('circle', { cx: 800, cy: 520, r: 210, fill: 'none', stroke: '#3f6f83', 'stroke-width': 1, 'stroke-dasharray': '4 8', opacity: .45 });
+
+/* stage — wide main stage + T runway + full circular ring + B stage */
+R(420, 40, 760, 150, 'url(#stageGrad)', { rx: 14, stroke: '#57b3d1', 'stroke-width': 2 });
+R(460, 58, 680, 104, '#0a141c', { rx: 8, stroke: '#3f6f83', 'stroke-width': 1 });
+T(800, 112, 'BOYNEXTDOOR', 26, '#cfe9f3', { 'font-family': 'Bungee, sans-serif', 'letter-spacing': 3 });
+T(800, 140, 'STAGE', 9, '#7fb0c2', { 'letter-spacing': 5 });
+[[300, 40], [1190, 40]].forEach(([x]) => {
+  R(x, 40, 110, 150, '#0b1720', { rx: 6, stroke: '#2f5669', 'stroke-width': 1.2 });
+  R(x + 8, 52, 94, 96, '#10232e', { rx: 4 });
+  T(x + 55, 178, 'SCREEN', 8, '#6f9bae', { 'letter-spacing': 1.5 });
+});
+/* thrust + T runway to B-stage */
+P('M 680 186 L 800 290 L 920 186 Z', 'url(#stageGrad)', { stroke: '#57b3d1', 'stroke-width': 2 });
+R(760, 186, 80, 514, '#1b4f67', { stroke: '#57b3d1', 'stroke-width': 2 });
+E('line', { x1: 800, y1: 210, x2: 800, y2: 700, stroke: '#8ad6e8', 'stroke-width': 2, 'stroke-dasharray': '8 12', opacity: .7 });
+/* full circular ring runway — Ø460 vs 760 main stage */
+E('circle', { cx: 800, cy: 700, r: 230, fill: '#0b1b26', stroke: '#1a2c3a', 'stroke-width': 1.5 });
+E('circle', { cx: 800, cy: 700, r: 210, fill: 'none', stroke: '#2b7b9e', 'stroke-width': 40, opacity: .92 });
+E('circle', { cx: 800, cy: 700, r: 230, fill: 'none', stroke: '#57b3d1', 'stroke-width': 1.5, opacity: .85 });
+E('circle', { cx: 800, cy: 700, r: 190, fill: 'none', stroke: '#57b3d1', 'stroke-width': 1.5, opacity: .85 });
+E('circle', { cx: 800, cy: 700, r: 210, fill: 'none', stroke: '#8ad6e8', 'stroke-width': 1, 'stroke-dasharray': '7 13', opacity: .55, filter: 'url(#glow)' });
+/* B stage in the centre — Ø160 */
+E('circle', { cx: 800, cy: 700, r: 80, fill: '#102d3d', stroke: '#57b3d1', 'stroke-width': 2 });
+E('circle', { cx: 800, cy: 700, r: 62, fill: 'none', stroke: '#3b7f99', 'stroke-width': 1, 'stroke-dasharray': '4 7' });
+T(800, 696, 'B-STAGE', 12, '#bfe5f1', { 'font-family': 'Bungee, sans-serif', 'letter-spacing': 1.2 });
+T(800, 714, 'ROUND', 6, '#6f9bae', { 'letter-spacing': 2 });
+/* central stage labels */
+T(800, 520, 'RING RUNWAY', 12, '#8ad6e8', { 'font-family': 'Bungee, sans-serif', 'letter-spacing': 1.2 });
+T(800, 540, '원형 활주로/무대 공간', 8, '#7fb0c2');
+T(800, 558, 'NO SEATS', 7, '#d9a96a', { 'letter-spacing': 2 });
+
+/* FOH */
+R(700, 1080, 200, 70, '#0a1118', { rx: 5, stroke: '#4b6c80', 'stroke-width': 1.2 });
+T(800, 1122, 'FOH', 11, '#8fb6c8', { 'letter-spacing': 2 });
+E('line', { x1: 720, y1: 1140, x2: 880, y2: 1140, stroke: '#2a4454', 'stroke-width': 1 });
+
+/* labels */
+T(24, 640, 'UPPER', 8, '#5f7a8e', { 'letter-spacing': 2, transform: 'rotate(-90 24 640)' });
+T(1576, 640, 'UPPER', 8, '#5f7a8e', { 'letter-spacing': 2, transform: 'rotate(90 1576 640)' });
+T(24, 1120, 'LOWER', 8, '#5f7a8e', { 'letter-spacing': 2, transform: 'rotate(-90 24 1120)' });
+T(1576, 1120, 'LOWER', 8, '#5f7a8e', { 'letter-spacing': 2, transform: 'rotate(90 1576 1120)' });
+T(800, 148, 'T-STAGE', 8, '#5f8b9e', { 'letter-spacing': 2 });
+T(800, 520, 'RUNWAY', 7, '#8ad6e8', { 'letter-spacing': 2, transform: 'rotate(-90 800 520)' });
+/* entrances */
+[[800, 1466], [160, 1470], [1440, 1470]].forEach(([x, y]) => {
+  E('path', { d: `M ${x - 10} ${y + 8} L ${x} ${y - 2} L ${x + 10} ${y + 8}`, fill: 'none', stroke: '#7fd0e5', 'stroke-width': 2 });
+  T(x, y + 24, 'ENTRANCE', 7, '#5f8b9e', { 'letter-spacing': 2 });
+});
+</script>
+</body>
+</html>
